@@ -1,7 +1,9 @@
-pub mod unicode;
-pub mod file_processing;
 pub mod errors;
+pub mod file_processing;
+pub mod unicode;
 
-pub use unicode::{DetectionMode, FoundCharacter, analyze_text, create_disallowed_set, get_mode_description};
-pub use file_processing::{FilterConfig, FileScanner, FileAnalysisResult};
 pub use errors::{Result, UnicodeControlError};
+pub use file_processing::{FileAnalysisResult, FileScanner, FilterConfig};
+pub use unicode::{
+    analyze_text, create_disallowed_set, get_mode_description, DetectionMode, FoundCharacter,
+};

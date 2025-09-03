@@ -1,22 +1,21 @@
-mod unicode;
-mod file_processing;
 mod errors;
+mod file_processing;
+mod unicode;
 
 use clap::{Parser, ValueEnum};
 use std::collections::HashSet;
 use std::fs;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::errors::{Result, UnicodeControlError};
-use crate::file_processing::{FileScanner, FilterConfig, FileAnalysisResult};
-use crate::unicode::{DetectionMode, analyze_text, create_disallowed_set, get_mode_description};
+use crate::file_processing::{FileScanner, FilterConfig};
+use crate::unicode::{analyze_text, create_disallowed_set, get_mode_description, DetectionMode};
 
 /// Find Unicode control characters in source files
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
 struct Args {
-    /// Files or directories to scan
+    /// Files or directories to scanFileAnalysisResult
     paths: Vec<PathBuf>,
 
     /// Look for specific types of characters
@@ -196,7 +195,7 @@ impl App {
                 .iter()
                 .map(|cp| format!("U+{:04X}", cp))
                 .collect();
-            
+
             println!(
                 "{}: {}: {}",
                 file_path.display(),
@@ -209,14 +208,14 @@ impl App {
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    
+
     // If no paths provided, show help
     if args.paths.is_empty() {
         eprintln!("Error: No files or directories specified");
         eprintln!("Use --help for usage information");
         std::process::exit(1);
     }
-    
+
     let app = App::new(args)?;
     app.run()?;
     Ok(())

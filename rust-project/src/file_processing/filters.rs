@@ -1,7 +1,7 @@
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use walkdir::{DirEntry, WalkDir};
+use walkdir::WalkDir;
 
 /// Configuration for file filtering
 #[derive(Debug, Clone)]
@@ -212,9 +212,11 @@ mod tests {
     fn test_filter_config_with_test_exclusion() {
         let config = FilterConfig::default().with_test_exclusion();
         assert!(config.exclude_tests);
-        
+
         // Should have added test exclusion pattern
-        let has_test_pattern = config.scan_exclude.iter()
+        let has_test_pattern = config
+            .scan_exclude
+            .iter()
             .any(|regex| regex.as_str().contains("test"));
         assert!(has_test_pattern);
     }
@@ -222,13 +224,13 @@ mod tests {
     #[test]
     fn test_should_read_exclusions() {
         let scanner = FileScanner::new(FilterConfig::default());
-        
+
         // Should exclude .git directories
         assert!(!scanner.should_read(Path::new("/project/.git/config")));
-        
+
         // Should exclude ChangeLog files
         assert!(!scanner.should_read(Path::new("/project/ChangeLog")));
-        
+
         // Should exclude .txt files
         assert!(!scanner.should_read(Path::new("/project/README.txt")));
     }
@@ -239,7 +241,7 @@ mod tests {
         let temp_dir = TempDir::new().unwrap();
         let temp_file = temp_dir.path().join("test.txt");
         fs::write(&temp_file, "Hello, world!").unwrap();
-        
+
         let mime_type = get_mime_type(&temp_file);
         if let Some(mime) = mime_type {
             // Should be some kind of text type
@@ -250,10 +252,7 @@ mod tests {
 
     #[test]
     fn test_file_analysis_result() {
-        let result = FileAnalysisResult::new(
-            PathBuf::from("/test/file.txt"),
-            vec![]
-        );
+        let result = FileAnalysisResult::new(PathBuf::from("/test/file.txt"), vec![]);
         assert!(!result.has_issues());
 
         let result_with_issues = FileAnalysisResult::new(
@@ -262,7 +261,7 @@ mod tests {
                 codepoint: 0x202A,
                 line_number: Some(1),
                 column: Some(5),
-            }]
+            }],
         );
         assert!(result_with_issues.has_issues());
     }
@@ -272,7 +271,7 @@ mod tests {
         let mut config = FilterConfig::default();
         assert!(config.add_exclusion(r"\.log$").is_ok());
         assert!(config.add_mime_exclusion(r"text/x-log$").is_ok());
-        
+
         // Invalid regex should return error
         assert!(config.add_exclusion(r"[invalid").is_err());
     }

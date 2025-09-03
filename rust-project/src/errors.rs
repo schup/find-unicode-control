@@ -1,5 +1,5 @@
-use thiserror::Error;
 use std::path::PathBuf;
+use thiserror::Error;
 
 /// Errors that can occur during Unicode control character detection
 #[derive(Error, Debug)]
@@ -74,10 +74,16 @@ mod tests {
         assert!(matches!(file_err, UnicodeControlError::FileNotFound { .. }));
 
         let perm_err = UnicodeControlError::permission_denied("/restricted");
-        assert!(matches!(perm_err, UnicodeControlError::PermissionDenied { .. }));
+        assert!(matches!(
+            perm_err,
+            UnicodeControlError::PermissionDenied { .. }
+        ));
 
         let cp_err = UnicodeControlError::invalid_codepoint(0x110000);
-        assert!(matches!(cp_err, UnicodeControlError::InvalidCodepoint { .. }));
+        assert!(matches!(
+            cp_err,
+            UnicodeControlError::InvalidCodepoint { .. }
+        ));
     }
 
     #[test]

@@ -64,7 +64,7 @@ pub fn is_non_print_unicode(codepoint: u32) -> bool {
         if codepoint < 128 {
             return false;
         }
-        
+
         use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
         matches!(
             c.general_category(),
@@ -85,11 +85,7 @@ pub fn is_non_print_unicode(codepoint: u32) -> bool {
 }
 
 /// Analyzes text and returns found control characters
-pub fn analyze_text(
-    text: &str,
-    disallowed: &HashSet<u32>,
-    detailed: bool,
-) -> Vec<FoundCharacter> {
+pub fn analyze_text(text: &str, disallowed: &HashSet<u32>, detailed: bool) -> Vec<FoundCharacter> {
     if detailed {
         analyze_text_detailed(text, disallowed)
     } else {
@@ -100,14 +96,14 @@ pub fn analyze_text(
 /// Simple analysis: returns unique characters found
 fn analyze_text_simple(text: &str, disallowed: &HashSet<u32>) -> Vec<FoundCharacter> {
     let mut found_chars = HashSet::new();
-    
+
     for c in text.chars() {
         let codepoint = c as u32;
         if disallowed.contains(&codepoint) {
             found_chars.insert(codepoint);
         }
     }
-    
+
     found_chars
         .into_iter()
         .map(|cp| FoundCharacter {
@@ -121,7 +117,7 @@ fn analyze_text_simple(text: &str, disallowed: &HashSet<u32>) -> Vec<FoundCharac
 /// Detailed analysis: returns characters with line numbers
 fn analyze_text_detailed(text: &str, disallowed: &HashSet<u32>) -> Vec<FoundCharacter> {
     let mut found_chars = Vec::new();
-    
+
     for (line_num, line) in text.lines().enumerate() {
         for (col, c) in line.chars().enumerate() {
             let codepoint = c as u32;
@@ -134,7 +130,7 @@ fn analyze_text_detailed(text: &str, disallowed: &HashSet<u32>) -> Vec<FoundChar
             }
         }
     }
-    
+
     found_chars
 }
 
@@ -151,7 +147,7 @@ impl FoundCharacter {
     pub fn format_codepoint(&self) -> String {
         format!("U+{:04X}", self.codepoint)
     }
-    
+
     /// Gets the character if it's valid
     pub fn character(&self) -> Option<char> {
         char::from_u32(self.codepoint)
@@ -175,7 +171,11 @@ mod tests {
     fn test_bidi_control_chars_are_format() {
         for &codepoint in &BIDI_CONTROL_CHARS {
             let c = char::from_u32(codepoint).unwrap();
-            assert!(is_format_character(c), "U+{:04X} should be a format character", codepoint);
+            assert!(
+                is_format_character(c),
+                "U+{:04X} should be a format character",
+                codepoint
+            );
         }
     }
 
@@ -192,7 +192,11 @@ mod tests {
     fn test_format_detection_includes_bidi() {
         let format_set = create_disallowed_set(DetectionMode::Format);
         for &codepoint in &BIDI_CONTROL_CHARS {
-            assert!(format_set.contains(&codepoint), "Format set should include bidi char U+{:04X}", codepoint);
+            assert!(
+                format_set.contains(&codepoint),
+                "Format set should include bidi char U+{:04X}",
+                codepoint
+            );
         }
     }
 
@@ -200,10 +204,10 @@ mod tests {
     fn test_is_non_print_unicode() {
         // Regular ASCII character should not be flagged
         assert!(!is_non_print_unicode(b'a' as u32));
-        
+
         // ASCII control character should not be flagged (excluded by design)
         assert!(!is_non_print_unicode(b'\t' as u32));
-        
+
         // Zero Width Space should be flagged
         assert!(is_non_print_unicode(0x200B));
     }
@@ -212,7 +216,7 @@ mod tests {
     fn test_analyze_text_simple() {
         let disallowed = BIDI_CONTROL_CHARS.iter().copied().collect();
         let text = format!("Hello {}World", char::from_u32(0x202A).unwrap());
-        
+
         let found = analyze_text(&text, &disallowed, false);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].codepoint, 0x202A);
@@ -222,8 +226,11 @@ mod tests {
     #[test]
     fn test_analyze_text_detailed() {
         let disallowed = BIDI_CONTROL_CHARS.iter().copied().collect();
-        let text = format!("Hello {}World\nSecond line", char::from_u32(0x202A).unwrap());
-        
+        let text = format!(
+            "Hello {}World\nSecond line",
+            char::from_u32(0x202A).unwrap()
+        );
+
         let found = analyze_text(&text, &disallowed, true);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].codepoint, 0x202A);
@@ -238,15 +245,24 @@ mod tests {
             line_number: Some(5),
             column: Some(10),
         };
-        
+
         assert_eq!(found.format_codepoint(), "U+202A");
         assert_eq!(found.character(), char::from_u32(0x202A));
     }
 
     #[test]
     fn test_mode_descriptions() {
-        assert_eq!(get_mode_description(DetectionMode::Format), "unicode control characters");
-        assert_eq!(get_mode_description(DetectionMode::All), "disallowed characters");
-        assert_eq!(get_mode_description(DetectionMode::Bidi), "bidirectional control characters");
+        assert_eq!(
+            get_mode_description(DetectionMode::Format),
+            "unicode control characters"
+        );
+        assert_eq!(
+            get_mode_description(DetectionMode::All),
+            "disallowed characters"
+        );
+        assert_eq!(
+            get_mode_description(DetectionMode::Bidi),
+            "bidirectional control characters"
+        );
     }
 }

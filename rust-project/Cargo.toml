@@ -1,0 +1,65 @@
+[package]
+name = "find-unicode-control"
+version = "1.0.0"
+edition = "2021"
+authors = ["Find Unicode Control Contributors"]
+description = "A security utility for finding Unicode control characters in source files"
+license = "MIT"
+keywords = ["unicode", "security", "bidi", "control-characters"]
+categories = ["command-line-utilities", "text-processing"]
+repository = "https://github.com/example/find-unicode-control"
+
+[[bin]]
+name = "find-unicode-control"
+path = "src/main.rs"
+
+[dependencies]
+# CLI argument parsing
+clap = { version = "4.4", features = ["derive"] }
+
+# File system operations
+walkdir = "2.4"
+
+# Regular expressions for pattern matching
+regex = "1.10"
+
+# Unicode character properties
+unicode-properties = "0.1"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Async file I/O (for performance)
+tokio = { version = "1.0", features = ["full"], optional = true }
+
+# MIME type detection
+mime_guess = "2.0"
+
+# Serialization for configuration
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+
+[dev-dependencies]
+# Testing framework
+tempfile = "3.8"
+assert_cmd = "2.0"
+predicates = "3.0"
+
+# Benchmarking
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[features]
+default = []
+async = ["tokio"]
+
+[[bench]]
+name = "unicode_detection"
+harness = false
+
+[profile.release]
+# Optimize for performance
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

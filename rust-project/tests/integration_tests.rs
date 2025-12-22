@@ -217,7 +217,11 @@ fn test_config_file_parameter() {
     // Create a temporary config file
     let temp_dir = TempDir::new().unwrap();
     let config_file = temp_dir.path().join("test.conf");
-    std::fs::write(&config_file, "# test config").unwrap();
+    std::fs::write(&config_file, r#"
+scan_exclude = [
+    r'\\.tmp$',
+]
+"#).unwrap();
     
     let clean_file = sample_files_dir().join("clean.c");
     let mut cmd = test_cmd();
@@ -226,7 +230,8 @@ fn test_config_file_parameter() {
     
     cmd.assert()
         .success()
-        .stderr(predicate::str::contains("Configuration file loading not implemented"));
+        .stderr(predicate::str::contains("Loading configuration from:"))
+        .stderr(predicate::str::contains("Loaded 1 scan_exclude and 0 scan_exclude_mime patterns"));
 }
 
 #[test]
@@ -237,8 +242,8 @@ fn test_nonexistent_config_file() {
         .arg(clean_file);
     
     cmd.assert()
-        .failure()
-        .stderr(predicate::str::contains("FileNotFound"));
+        .success()
+        .stderr(predicate::str::contains("Warning: Configuration file not found"));
 }
 
 #[test]

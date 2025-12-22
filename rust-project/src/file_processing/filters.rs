@@ -60,6 +60,21 @@ impl FilterConfig {
         self.scan_exclude_mime.push(Regex::new(pattern)?);
         Ok(())
     }
+
+    /// Applies patterns from a config file
+    pub fn apply_config(mut self, config: &crate::config::Config) -> Result<Self, regex::Error> {
+        // Add scan_exclude patterns
+        for pattern in &config.scan_exclude {
+            self.scan_exclude.push(Regex::new(pattern)?);
+        }
+
+        // Add scan_exclude_mime patterns
+        for pattern in &config.scan_exclude_mime {
+            self.scan_exclude_mime.push(Regex::new(pattern)?);
+        }
+
+        Ok(self)
+    }
 }
 
 /// File scanner that applies filters and yields paths to analyze

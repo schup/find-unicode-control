@@ -1,3 +1,4 @@
+mod config;
 mod errors;
 mod file_processing;
 mod unicode;
@@ -7,6 +8,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::config::Config;
 use crate::errors::{Result, UnicodeControlError};
 use crate::file_processing::{FileScanner, FilterConfig};
 use crate::unicode::{analyze_text, create_disallowed_set, get_mode_description, DetectionMode};
@@ -74,13 +76,27 @@ impl App {
 
         // Load configuration file if specified
         if let Some(config_path) = &args.config {
-            if config_path.exists() {
-                // Note: Configuration file loading is not implemented yet
-                if args.verbose {
-                    eprintln!("Note: Configuration file loading not implemented yet");
-                }
+            if !config_path.exists() {
+                eprintln!("Warning: Configuration file not found: {}", config_path.display());
             } else {
-                return Err(UnicodeControlError::file_not_found(config_path));
+                if args.verbose {
+                    eprintln!("Loading configuration from: {}", config_path.display());
+                }
+
+                let config = Config::from_file(config_path)?;
+                config.validate()?;
+
+                if args.verbose {
+                    eprintln!(
+                        "Loaded {} scan_exclude and {} scan_exclude_mime patterns",
+                        config.scan_exclude.len(),
+                        config.scan_exclude_mime.len()
+                    );
+                }
+
+                filter_config = filter_config.apply_config(&config).map_err(|e| {
+                    UnicodeControlError::config(format!("Error applying config patterns: {}", e))
+                })?;
             }
         }
 

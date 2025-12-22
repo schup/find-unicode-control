@@ -8,9 +8,14 @@ fn sample_files_dir() -> &'static Path {
     Path::new("tests/sample_files")
 }
 
-/// Helper to create a test command
+/// Helper to create a test command using escargot
 fn test_cmd() -> Command {
-    Command::cargo_bin("find-unicode-control").unwrap()
+    let bin = escargot::CargoBuild::new()
+        .bin("find-unicode-control")
+        .current_release()
+        .run()
+        .unwrap();
+    Command::from(bin.command())
 }
 
 #[test]

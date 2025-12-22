@@ -5,7 +5,7 @@
 set -e
 
 echo "🦀 Rust Find Unicode Control - Build and Test"
-echo "=" $(printf "%0.s=" {1..50})
+echo "=" "$(printf "%0.s=" {1..50})"
 
 # Colors for output
 RED='\033[0;31m'

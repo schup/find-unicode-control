@@ -13,7 +13,6 @@ pub enum UnicodeControlError {
         #[source]
         source: std::string::FromUtf8Error,
     },
-
     #[error("Invalid regex pattern: {0}")]
     Regex(#[from] regex::Error),
 

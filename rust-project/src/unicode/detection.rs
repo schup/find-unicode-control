@@ -30,11 +30,7 @@ pub fn create_disallowed_set(mode: DetectionMode) -> HashSet<u32> {
         DetectionMode::Format => {
             // All Unicode FORMAT category characters
             (0..=0x10FFFF)
-                .filter(|&cp| {
-                    char::from_u32(cp)
-                        .map(|c| is_format_character(c))
-                        .unwrap_or(false)
-                })
+                .filter(|&cp| char::from_u32(cp).map(is_format_character).unwrap_or(false))
                 .collect()
         }
         DetectionMode::All => {

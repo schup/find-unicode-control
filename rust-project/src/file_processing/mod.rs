@@ -1,3 +1,3 @@
 pub mod filters;
 
-pub use filters::{FileAnalysisResult, FileScanner, FilterConfig};
+pub use filters::{FileScanner, FilterConfig};

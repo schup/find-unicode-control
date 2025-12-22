@@ -14,10 +14,9 @@ impl Config {
     /// Load configuration from a Python-style config file
     pub fn from_file<P: AsRef<Path>>(path: P) -> Result<Self> {
         let path = path.as_ref();
-        let content = fs::read_to_string(path)
-            .map_err(|e| UnicodeControlError::Config {
-                message: format!("Failed to read config file {}: {}", path.display(), e),
-            })?;
+        let content = fs::read_to_string(path).map_err(|e| UnicodeControlError::Config {
+            message: format!("Failed to read config file {}: {}", path.display(), e),
+        })?;
 
         Self::parse(&content)
     }
@@ -244,6 +243,87 @@ scan_exclude = [
 "#;
 
         let config = Config::parse(config_content).unwrap();
+        assert_eq!(config.scan_exclude.len(), 0);
+        assert_eq!(config.scan_exclude_mime.len(), 0);
+    }
+
+    #[test]
+    fn test_parse_pattern_line_with_double_quotes() {
+        assert_eq!(
+            Config::parse_pattern_line(r#""pattern","#),
+            Some(r"pattern".to_string())
+        );
+        assert_eq!(
+            Config::parse_pattern_line(r#""pattern""#),
+            Some(r"pattern".to_string())
+        );
+    }
+
+    #[test]
+    fn test_parse_pattern_line_with_single_quotes() {
+        assert_eq!(
+            Config::parse_pattern_line(r"'pattern',"),
+            Some(r"pattern".to_string())
+        );
+    }
+
+    #[test]
+    fn test_parse_pattern_line_invalid() {
+        assert_eq!(Config::parse_pattern_line("invalid"), None);
+        assert_eq!(Config::parse_pattern_line("r'unclosed"), None);
+        assert_eq!(Config::parse_pattern_line("unclosed'"), None);
+    }
+
+    #[test]
+    fn test_parse_inline_array_empty() {
+        let config_content = r#"scan_exclude = []"#;
+        let config = Config::parse(config_content).unwrap();
+        assert_eq!(config.scan_exclude.len(), 0);
+    }
+
+    #[test]
+    fn test_parse_multiline_array_with_trailing_bracket() {
+        let config_content = r#"
+scan_exclude = [
+    r'\\.tmp$',
+]
+"#;
+        let config = Config::parse(config_content).unwrap();
+        assert_eq!(config.scan_exclude.len(), 1);
+    }
+
+    #[test]
+    fn test_parse_mixed_quote_styles() {
+        let config_content = r#"
+scan_exclude = [
+    r'\\.tmp$',
+    r"/temp/",
+    'plain',
+    "double",
+]
+"#;
+        let config = Config::parse(config_content).unwrap();
+        assert_eq!(config.scan_exclude.len(), 4);
+    }
+
+    #[test]
+    fn test_validate_bad_mime_patterns() {
+        let config = Config {
+            scan_exclude: vec![],
+            scan_exclude_mime: vec![r"[invalid".to_string()],
+        };
+        assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn test_from_file_nonexistent() {
+        let result = Config::from_file("/nonexistent/config.conf");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_default_config() {
+        let config = Config::default();
         assert_eq!(config.scan_exclude.len(), 0);
         assert_eq!(config.scan_exclude_mime.len(), 0);
     }

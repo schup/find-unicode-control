@@ -145,6 +145,7 @@ impl FoundCharacter {
     }
 
     /// Gets the character if it's valid
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn character(&self) -> Option<char> {
         char::from_u32(self.codepoint)
     }
@@ -260,5 +261,87 @@ mod tests {
             get_mode_description(DetectionMode::Bidi),
             "bidirectional control characters"
         );
+    }
+
+    #[test]
+    fn test_create_all_disallowed_set() {
+        let all_set = create_disallowed_set(DetectionMode::All);
+        // Should contain many non-printable characters
+        assert!(!all_set.is_empty());
+        // Should not include ASCII control chars
+        assert!(!all_set.contains(&(b'\t' as u32)));
+        assert!(!all_set.contains(&(b'\n' as u32)));
+    }
+
+    #[test]
+    fn test_analyze_text_with_multiple_lines() {
+        let disallowed = BIDI_CONTROL_CHARS.iter().copied().collect();
+        let text = format!(
+            "Line 1 {}\nLine 2\nLine 3 {}",
+            char::from_u32(0x202A).unwrap(),
+            char::from_u32(0x202B).unwrap()
+        );
+
+        let found = analyze_text(&text, &disallowed, true);
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].line_number, Some(1));
+        assert_eq!(found[1].line_number, Some(3));
+    }
+
+    #[test]
+    fn test_analyze_text_simple_unique_chars() {
+        let disallowed = BIDI_CONTROL_CHARS.iter().copied().collect();
+        let bidi_char = char::from_u32(0x202A).unwrap();
+        let text = format!("{}{}Hello{}", bidi_char, bidi_char, bidi_char);
+
+        let found = analyze_text(&text, &disallowed, false);
+        // Simple mode should return unique characters only
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].codepoint, 0x202A);
+    }
+
+    #[test]
+    fn test_is_format_character_common_chars() {
+        // Regular characters should not be format characters
+        assert!(!is_format_character('a'));
+        assert!(!is_format_character(' '));
+        assert!(!is_format_character('\n'));
+        
+        // Bidi controls are format characters
+        assert!(is_format_character(char::from_u32(0x202A).unwrap()));
+    }
+
+    #[test]
+    fn test_is_non_print_unicode_edge_cases() {
+        // Invalid codepoint
+        assert!(!is_non_print_unicode(0x110000));
+        
+        // Regular space (should not be non-printable)
+        assert!(!is_non_print_unicode(b' ' as u32));
+        
+        // Zero width space (should be non-printable)
+        assert!(is_non_print_unicode(0x200B));
+    }
+
+    #[test]
+    fn test_found_character_with_invalid_codepoint() {
+        let found = FoundCharacter {
+            codepoint: 0x110000, // Invalid codepoint
+            line_number: Some(1),
+            column: Some(1),
+        };
+        
+        assert_eq!(found.character(), None);
+        assert_eq!(found.format_codepoint(), "U+110000");
+    }
+
+    #[test]
+    fn test_analyze_empty_text() {
+        let disallowed = BIDI_CONTROL_CHARS.iter().copied().collect();
+        let found = analyze_text("", &disallowed, false);
+        assert_eq!(found.len(), 0);
+        
+        let found_detailed = analyze_text("", &disallowed, true);
+        assert_eq!(found_detailed.len(), 0);
     }
 }

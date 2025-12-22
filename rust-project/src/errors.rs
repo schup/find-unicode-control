@@ -7,12 +7,6 @@ pub enum UnicodeControlError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
 
-    #[error("UTF-8 encoding error in file {path}: {source}")]
-    Utf8 {
-        path: PathBuf,
-        #[source]
-        source: std::string::FromUtf8Error,
-    },
     #[error("Invalid regex pattern: {0}")]
     Regex(#[from] regex::Error),
 
@@ -23,9 +17,11 @@ pub enum UnicodeControlError {
     FileNotFound { path: PathBuf },
 
     #[error("Permission denied accessing {path}")]
+    #[cfg_attr(not(test), allow(dead_code))]
     PermissionDenied { path: PathBuf },
 
     #[error("Invalid Unicode codepoint: {codepoint:#x}")]
+    #[cfg_attr(not(test), allow(dead_code))]
     InvalidCodepoint { codepoint: u32 },
 }
 
@@ -44,17 +40,12 @@ impl UnicodeControlError {
         Self::FileNotFound { path: path.into() }
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn permission_denied<P: Into<PathBuf>>(path: P) -> Self {
         Self::PermissionDenied { path: path.into() }
     }
 
-    pub fn utf8_error<P: Into<PathBuf>>(path: P, source: std::string::FromUtf8Error) -> Self {
-        Self::Utf8 {
-            path: path.into(),
-            source,
-        }
-    }
-
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn invalid_codepoint(codepoint: u32) -> Self {
         Self::InvalidCodepoint { codepoint }
     }

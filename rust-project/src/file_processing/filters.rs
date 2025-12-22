@@ -50,12 +50,14 @@ impl FilterConfig {
     }
 
     /// Adds a custom exclusion pattern
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn add_exclusion(&mut self, pattern: &str) -> Result<(), regex::Error> {
         self.scan_exclude.push(Regex::new(pattern)?);
         Ok(())
     }
 
     /// Adds a custom MIME type exclusion pattern
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn add_mime_exclusion(&mut self, pattern: &str) -> Result<(), regex::Error> {
         self.scan_exclude_mime.push(Regex::new(pattern)?);
         Ok(())
@@ -168,19 +170,18 @@ pub fn get_mime_type(path: &Path) -> Option<String> {
 
 /// File analysis result
 #[derive(Debug, Clone)]
+#[cfg_attr(not(test), allow(dead_code))]
 pub struct FileAnalysisResult {
-    pub path: PathBuf,
     pub found_characters: Vec<crate::unicode::FoundCharacter>,
 }
 
 impl FileAnalysisResult {
-    pub fn new(path: PathBuf, found_characters: Vec<crate::unicode::FoundCharacter>) -> Self {
-        Self {
-            path,
-            found_characters,
-        }
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn new(found_characters: Vec<crate::unicode::FoundCharacter>) -> Self {
+        Self { found_characters }
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn has_issues(&self) -> bool {
         !self.found_characters.is_empty()
     }
@@ -267,27 +268,173 @@ mod tests {
 
     #[test]
     fn test_file_analysis_result() {
-        let result = FileAnalysisResult::new(PathBuf::from("/test/file.txt"), vec![]);
+        let result = FileAnalysisResult::new(vec![]);
         assert!(!result.has_issues());
 
-        let result_with_issues = FileAnalysisResult::new(
-            PathBuf::from("/test/file.txt"),
-            vec![crate::unicode::FoundCharacter {
-                codepoint: 0x202A,
-                line_number: Some(1),
-                column: Some(5),
-            }],
-        );
+        let result_with_issues = FileAnalysisResult::new(vec![crate::unicode::FoundCharacter {
+            codepoint: 0x202A,
+            line_number: Some(1),
+            column: Some(5),
+        }]);
         assert!(result_with_issues.has_issues());
     }
 
     #[test]
     fn test_add_custom_exclusions() {
         let mut config = FilterConfig::default();
-        assert!(config.add_exclusion(r"\.log$").is_ok());
+        assert!(config.add_exclusion(r"\\.log$").is_ok());
         assert!(config.add_mime_exclusion(r"text/x-log$").is_ok());
 
         // Invalid regex should return error
         assert!(config.add_exclusion(r"[invalid").is_err());
+    }
+
+    #[test]
+    fn test_apply_config_with_valid_patterns() {
+        let config = crate::config::Config {
+            scan_exclude: vec![r"\\.bak$".to_string()],
+            scan_exclude_mime: vec![r"application/octet-stream$".to_string()],
+        };
+
+        let filter_config = FilterConfig::default().apply_config(&config).unwrap();
+        assert!(filter_config.scan_exclude.len() > 0);
+    }
+
+    #[test]
+    fn test_apply_config_with_invalid_patterns() {
+        let config = crate::config::Config {
+            scan_exclude: vec![r"[invalid".to_string()],
+            scan_exclude_mime: vec![],
+        };
+
+        let result = FilterConfig::default().apply_config(&config);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_should_read_with_non_text_mime() {
+        let scanner = FileScanner::new(FilterConfig::default());
+        
+        // Binary files should be excluded
+        let temp_dir = TempDir::new().unwrap();
+        let binary_file = temp_dir.path().join("test.bin");
+        fs::write(&binary_file, vec![0u8, 1u8, 2u8, 255u8]).unwrap();
+        
+        // May or may not read depending on MIME detection
+        // Just ensure it doesn't crash
+        let _ = scanner.should_read(&binary_file);
+    }
+
+    #[test]
+    fn test_scan_path_with_single_file() {
+        let temp_dir = TempDir::new().unwrap();
+        let test_file = temp_dir.path().join("test.txt");
+        fs::write(&test_file, "test content").unwrap();
+
+        let scanner = FileScanner::new(FilterConfig::default());
+        let files: Vec<_> = scanner.scan_path(&test_file).collect();
+        
+        // Should return the file if it passes filters, or empty if not
+        assert!(files.len() <= 1);
+    }
+
+    #[test]
+    fn test_scan_path_with_directory() {
+        let temp_dir = TempDir::new().unwrap();
+        let test_file1 = temp_dir.path().join("file1.txt");
+        let test_file2 = temp_dir.path().join("file2.txt");
+        fs::write(&test_file1, "content1").unwrap();
+        fs::write(&test_file2, "content2").unwrap();
+
+        let scanner = FileScanner::new(FilterConfig::default());
+        let files: Vec<_> = scanner.scan_path(temp_dir.path()).collect();
+        
+        // Should find at least some files or none if all filtered
+        // Just ensure it doesn't crash
+        let _ = files.len();
+    }
+
+    #[test]
+    fn test_get_mime_type_with_known_extension() {
+        let temp_dir = TempDir::new().unwrap();
+        let test_file = temp_dir.path().join("test.rs");
+        fs::write(&test_file, "fn main() {}").unwrap();
+
+        let mime = get_mime_type(&test_file);
+        // Should detect as text
+        if let Some(m) = mime {
+            assert!(m.contains("text") || m.contains("rust"));
+        }
+    }
+
+    #[test]
+    fn test_should_read_mime_exclusions() {
+        let mut config = FilterConfig::default();
+        config.scan_exclude_mime.push(Regex::new(r"text/plain").unwrap());
+        
+        let scanner = FileScanner::new(config);
+        let temp_dir = TempDir::new().unwrap();
+        let test_file = temp_dir.path().join("test.txt");
+        fs::write(&test_file, "plain text").unwrap();
+        
+        // File might be excluded based on MIME type
+        let _ = scanner.should_read(&test_file);
+    }
+
+    #[test]
+    fn test_should_read_with_hg_directory() {
+        let scanner = FileScanner::new(FilterConfig::default());
+        assert!(!scanner.should_read(Path::new("/project/.hg/store")));
+    }
+
+    #[test]
+    fn test_should_read_with_desktop_file() {
+        let scanner = FileScanner::new(FilterConfig::default());
+        assert!(!scanner.should_read(Path::new("/apps/myapp.desktop")));
+    }
+
+    #[test]
+    fn test_should_read_with_news_file() {
+        let scanner = FileScanner::new(FilterConfig::default());
+        assert!(!scanner.should_read(Path::new("/project/NEWS")));
+    }
+
+    #[test]
+    fn test_should_read_with_ppd_file() {
+        let scanner = FileScanner::new(FilterConfig::default());
+        assert!(!scanner.should_read(Path::new("/printers/printer.ppd")));
+    }
+
+    #[test]
+    fn test_should_read_with_directory_file() {
+        let scanner = FileScanner::new(FilterConfig::default());
+        assert!(!scanner.should_read(Path::new("/folder/.directory")));
+    }
+
+    #[test]
+    fn test_file_analysis_result_empty() {
+        let result = FileAnalysisResult::new(vec![]);
+        assert!(!result.has_issues());
+        assert_eq!(result.found_characters.len(), 0);
+    }
+
+    #[test]
+    fn test_itertools_either_left() {
+        let mut iter: itertools::Either<_, std::vec::IntoIter<i32>> = 
+            itertools::Either::Left(vec![1, 2, 3].into_iter());
+        assert_eq!(iter.next(), Some(1));
+        assert_eq!(iter.next(), Some(2));
+        assert_eq!(iter.next(), Some(3));
+        assert_eq!(iter.next(), None);
+    }
+
+    #[test]
+    fn test_itertools_either_right() {
+        let mut iter: itertools::Either<std::vec::IntoIter<i32>, _> = 
+            itertools::Either::Right(vec![4, 5, 6].into_iter());
+        assert_eq!(iter.next(), Some(4));
+        assert_eq!(iter.next(), Some(5));
+        assert_eq!(iter.next(), Some(6));
+        assert_eq!(iter.next(), None);
     }
 }

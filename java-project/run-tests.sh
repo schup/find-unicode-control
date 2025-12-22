@@ -4,14 +4,14 @@
 # This script runs the Java unit tests and provides a summary
 
 echo "Running Java unit tests for find-unicode-control..."
-echo "=" $(printf "%0.s=" {1..60})
+echo "=" "$(printf "%0.s=" {1..60})"
 
 # Run the tests
 if ./gradlew clean test; then
     echo
-    echo "=" $(printf "%0.s=" {1..60})
+    echo "=" "$(printf "%0.s=" {1..60})"
     echo "Java Test Results Summary:"
-    echo "=" $(printf "%0.s=" {1..60})
+    echo "=" "$(printf "%0.s=" {1..60})"
     
     # Parse test results
     total_tests=0

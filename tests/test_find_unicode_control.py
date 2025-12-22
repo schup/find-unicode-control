@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Import the module under test
 import find_unicode_control2 as fuc
 
+
 class TestFindUnicodeControl(unittest.TestCase):
     """Test cases for find_unicode_control2.py"""
 
@@ -27,7 +28,7 @@ class TestFindUnicodeControl(unittest.TestCase):
         if not hasattr(fuc, 'detailed_mode'):
             fuc.detailed_mode = False
         self.original_detailed = fuc.detailed_mode
-        
+
     def tearDown(self):
         """Clean up after tests"""
         fuc.verbose_mode = self.original_verbose
@@ -55,7 +56,7 @@ class TestFindUnicodeControl(unittest.TestCase):
             # Python 3 specific tests
             result = fuc._unicode(test_string, 'utf-8')
             self.assertEqual(result, test_string)
-            
+
             # Test with bytes
             result = fuc._unicode(test_string.encode('utf-8'), 'utf-8')
             self.assertEqual(result, test_string)
@@ -100,15 +101,14 @@ class TestFindUnicodeControl(unittest.TestCase):
         clean_file = os.path.join(self.test_dir, 'clean.c')
         fuc.detailed_mode = False
         text = fuc.getfiletext(clean_file)
-        
+
         # Test with bidi controls (should find none)
-        bidi_controls = set([fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), 
-                            fuc._chr(0x202d), fuc._chr(0x202e), fuc._chr(0x2066), 
-                            fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)])
-        
+        bidi_controls = {fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), fuc._chr(0x202d), fuc._chr(0x202e),
+                         fuc._chr(0x2066), fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)}
+
         with self.captured_output() as (out, err):
             fuc.analyze_text(clean_file, text, bidi_controls, 'bidirectional control characters')
-            
+
         output = out.getvalue()
         self.assertEqual(output.strip(), '')  # Should be no output for clean file
 
@@ -117,15 +117,14 @@ class TestFindUnicodeControl(unittest.TestCase):
         bidi_file = os.path.join(self.test_dir, 'bidi_controls.c')
         fuc.detailed_mode = False
         text = fuc.getfiletext(bidi_file)
-        
+
         # Test with bidi controls
-        bidi_controls = set([fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), 
-                            fuc._chr(0x202d), fuc._chr(0x202e), fuc._chr(0x2066), 
-                            fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)])
-        
+        bidi_controls = {fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), fuc._chr(0x202d), fuc._chr(0x202e),
+                         fuc._chr(0x2066), fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)}
+
         with self.captured_output() as (out, err):
             fuc.analyze_text(bidi_file, text, bidi_controls, 'bidirectional control characters')
-            
+
         output = out.getvalue()
         self.assertIn('bidirectional control characters', output)
 
@@ -133,42 +132,41 @@ class TestFindUnicodeControl(unittest.TestCase):
         """Test nonprint_unicode function with various characters"""
         # Test regular ASCII character
         self.assertFalse(fuc.nonprint_unicode('a'))
-        
+
         # Test ASCII control character (should be False)
         self.assertFalse(fuc.nonprint_unicode('\t'))
-        
+
         # Test Unicode control character (should be True)
         self.assertTrue(fuc.nonprint_unicode(fuc._chr(0x200B)))  # Zero Width Space
 
     def test_analyze_file_clean(self):
         """Test analyze_file function with clean file"""
         clean_file = os.path.join(self.test_dir, 'clean.c')
-        
+
         # Test with bidi controls
-        bidi_controls = set([fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), 
-                            fuc._chr(0x202d), fuc._chr(0x202e), fuc._chr(0x2066), 
-                            fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)])
-        
+        bidi_controls = {fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), fuc._chr(0x202d), fuc._chr(0x202e),
+                         fuc._chr(0x2066), fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)}
+
         with self.captured_output() as (out, err):
             fuc.analyze_file(clean_file, bidi_controls, 'bidirectional control characters')
-            
+
         output = out.getvalue()
         self.assertEqual(output.strip(), '')  # Should be no output for clean file
 
     def test_analyze_file_with_controls(self):
         """Test analyze_file function with file containing control characters"""
         bidi_file = os.path.join(self.test_dir, 'bidi_controls.c')
-        
+
         # Test with bidi controls
-        bidi_controls = set([fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), 
-                            fuc._chr(0x202d), fuc._chr(0x202e), fuc._chr(0x2066), 
-                            fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)])
-        
+        bidi_controls = {fuc._chr(0x202a), fuc._chr(0x202b), fuc._chr(0x202c), fuc._chr(0x202d), fuc._chr(0x202e),
+                         fuc._chr(0x2066), fuc._chr(0x2067), fuc._chr(0x2068), fuc._chr(0x2069)}
+
         with self.captured_output() as (out, err):
             fuc.analyze_file(bidi_file, bidi_controls, 'bidirectional control characters')
-            
+
         output = out.getvalue()
         self.assertIn('bidirectional control characters', output)
+
 
 class TestFindUnicodeControlIntegration(unittest.TestCase):
     """Integration tests for find_unicode_control2.py command line interface"""
@@ -176,8 +174,8 @@ class TestFindUnicodeControlIntegration(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures"""
         self.test_dir = os.path.join(os.path.dirname(__file__), 'sample_files')
-        self.script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 
-                                       'find_unicode_control2.py')
+        self.script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                                        'find_unicode_control2.py')
 
     def run_script(self, args):
         """Helper method to run the script with given arguments"""
@@ -235,13 +233,13 @@ class TestFindUnicodeControlIntegration(unittest.TestCase):
     def test_script_notests_flag(self):
         """Test script with --notests flag"""
         test_dir = os.path.join(self.test_dir, 'test_subdir')
-        
+
         # First run without --notests (should find the file)
         result1 = self.run_script(['-p', 'bidi', test_dir])
-        
+
         # Then run with --notests (should skip test files)
         result2 = self.run_script(['-p', 'bidi', '-t', test_dir])
-        
+
         # The --notests version should produce less or no output
         self.assertLessEqual(len(result2.stdout), len(result1.stdout))
 
@@ -262,6 +260,7 @@ class TestFindUnicodeControlIntegration(unittest.TestCase):
         self.assertIn('bidi_controls.c', result.stdout)
         self.assertNotIn('clean.c', result.stdout)
 
+
 class TestConfigurationFile(unittest.TestCase):
     """Test configuration file functionality"""
 
@@ -269,8 +268,8 @@ class TestConfigurationFile(unittest.TestCase):
         """Set up test fixtures"""
         self.test_dir = os.path.join(os.path.dirname(__file__), 'sample_files')
         self.config_dir = os.path.join(os.path.dirname(__file__), 'config')
-        self.script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 
-                                       'find_unicode_control2.py')
+        self.script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                                        'find_unicode_control2.py')
 
     def run_script(self, args):
         """Helper method to run the script with given arguments"""
@@ -287,16 +286,16 @@ class TestConfigurationFile(unittest.TestCase):
         config_file = os.path.join(self.config_dir, 'test_config.py')
         with open(config_file, 'w') as f:
             f.write("scan_exclude = [r'\\.c$']\n")
-        
+
         try:
             # Run with config file
             result = self.run_script(['-p', 'bidi', '-c', config_file, self.test_dir])
             self.assertEqual(result.returncode, 0)
-            
+
             # Should not find any .c files
             self.assertNotIn('bidi_controls.c', result.stdout)
             self.assertNotIn('clean.c', result.stdout)
-            
+
         finally:
             # Clean up
             if os.path.exists(config_file):
@@ -308,19 +307,20 @@ class TestConfigurationFile(unittest.TestCase):
         config_file = os.path.join(self.config_dir, 'mime_config.py')
         with open(config_file, 'w') as f:
             f.write("scan_exclude_mime = [r'text/x-python$']\n")
-        
+
         try:
             # Run with config file
             result = self.run_script(['-p', 'all', '-c', config_file, self.test_dir])
             self.assertEqual(result.returncode, 0)
-            
+
             # Behavior depends on how file command identifies Python files
             # Just ensure the script runs without error
-            
+
         finally:
             # Clean up
             if os.path.exists(config_file):
                 os.remove(config_file)
+
 
 class TestPerformanceComparison(unittest.TestCase):
     """Test that simple and detailed modes produce consistent results"""
@@ -328,8 +328,8 @@ class TestPerformanceComparison(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures"""
         self.test_dir = os.path.join(os.path.dirname(__file__), 'sample_files')
-        self.script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 
-                                       'find_unicode_control2.py')
+        self.script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                                        'find_unicode_control2.py')
 
     def run_script(self, args):
         """Helper method to run the script with given arguments"""
@@ -343,41 +343,42 @@ class TestPerformanceComparison(unittest.TestCase):
     def test_simple_vs_detailed_consistency(self):
         """Test that simple and detailed modes find the same files with issues"""
         bidi_file = os.path.join(self.test_dir, 'bidi_controls.c')
-        
+
         # Run in simple mode
         result_simple = self.run_script(['-p', 'bidi', bidi_file])
-        
+
         # Run in detailed mode
         result_detailed = self.run_script(['-p', 'bidi', '-d', bidi_file])
-        
+
         # Both should succeed
         self.assertEqual(result_simple.returncode, 0)
         self.assertEqual(result_detailed.returncode, 0)
-        
+
         # Both should detect the same file has issues
         if result_simple.stdout.strip():
             self.assertIn('bidi_controls.c', result_simple.stdout)
             self.assertIn('bidi_controls.c', result_detailed.stdout)
-        
+
         # Both should mention bidirectional control characters
         if result_simple.stdout.strip():
             self.assertIn('bidirectional', result_simple.stdout)
             self.assertIn('bidirectional', result_detailed.stdout)
 
+
 if __name__ == '__main__':
     # Create test suite
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    
+
     # Add all test classes
     suite.addTests(loader.loadTestsFromTestCase(TestFindUnicodeControl))
     suite.addTests(loader.loadTestsFromTestCase(TestFindUnicodeControlIntegration))
     suite.addTests(loader.loadTestsFromTestCase(TestConfigurationFile))
     suite.addTests(loader.loadTestsFromTestCase(TestPerformanceComparison))
-    
+
     # Run tests
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
-    
+
     # Exit with non-zero code if tests failed
     sys.exit(0 if result.wasSuccessful() else 1)

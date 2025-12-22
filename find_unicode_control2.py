@@ -16,12 +16,15 @@ import sys, os, argparse, re, unicodedata, subprocess
 import importlib
 from stat import *
 
+
 def _unicode(line, encoding):
     if isinstance(line, str):
         return line
     return line.decode(encoding)
 
+
 import platform
+
 if platform.python_version()[0] == '2':
     _chr = unichr
     do_unicode = unicode
@@ -35,14 +38,17 @@ scan_exclude_mime = [r'text/x-po$', r'text/x-tex$', r'text/x-troff$',
                      r'text/html$']
 verbose_mode = False
 
+
 # Print to stderr in verbose mode.
 def eprint(*args, **kwargs):
     if verbose_mode:
         print(*args, file=sys.stderr, **kwargs)
 
+
 # Decode a single latin1 line.
 def decodeline(inf):
     return do_unicode(inf, 'utf-8')
+
 
 # Make a text string from a file, attempting to decode from latin1 if necessary.
 # Other non-utf-8 locales are not supported at the moment.
@@ -69,6 +75,7 @@ def getfiletext(filename):
     else:
         return None
 
+
 def analyze_text_detailed(filename, text, disallowed, msg):
     line = 0
     warned = False
@@ -80,6 +87,7 @@ def analyze_text_detailed(filename, text, disallowed, msg):
             warned = True
     if not warned:
         eprint('%s: OK' % filename)
+
 
 # Look for disallowed characters in the text.  We reduce all characters into a
 # set to speed up analysis.  FIXME: Add a slow mode to get line numbers in files
@@ -93,6 +101,7 @@ def analyze_text(filename, text, disallowed, msg):
         print('%s: %s: %s' % (filename, msg, text & disallowed))
     else:
         eprint('%s: OK' % filename)
+
 
 def should_read(f):
     args = ['file', '--mime-type', f]
@@ -108,6 +117,7 @@ def should_read(f):
         return False
     return True
 
+
 # Get file text and feed into analyze_text.
 def analyze_file(f, disallowed, msg):
     eprint('%s: Reading file' % f)
@@ -117,6 +127,7 @@ def analyze_file(f, disallowed, msg):
             analyze_text(f, text, disallowed, msg)
     else:
         eprint('%s: SKIPPED' % f)
+
 
 # Actual implementation of the recursive descent into directories.
 def analyze_any(p, disallowed, msg):
@@ -128,14 +139,17 @@ def analyze_any(p, disallowed, msg):
     else:
         eprint('%s: UNREADABLE' % p)
 
+
 # Recursively analyze files in the directory.
 def analyze_dir(d, disallowed, msg):
     for f in os.listdir(d):
         analyze_any(os.path.join(d, f), disallowed, msg)
 
+
 def analyze_paths(paths, disallowed, msg):
     for p in paths:
         analyze_any(p, disallowed, msg)
+
 
 # All control characters.  We omit the ascii control characters.
 def nonprint_unicode(c):
@@ -144,21 +158,22 @@ def nonprint_unicode(c):
         return True
     return False
 
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Look for Unicode control characters")
     parser.add_argument('path', metavar='path', nargs='+',
-            help='Sources to analyze')
+                        help='Sources to analyze')
     parser.add_argument('-p', '--nonprint', required=False,
-            type=str, choices=['all', 'bidi'],
-            help='Look for either all non-printable unicode characters or bidirectional control characters.')
+                        type=str, choices=['all', 'bidi'],
+                        help='Look for either all non-printable unicode characters or bidirectional control characters.')
     parser.add_argument('-v', '--verbose', required=False, action='store_true',
-            help='Verbose mode.')
+                        help='Verbose mode.')
     parser.add_argument('-d', '--detailed', required=False, action='store_true',
-            help='Print line numbers where characters occur.')
+                        help='Print line numbers where characters occur.')
     parser.add_argument('-t', '--notests', required=False,
-            action='store_true', help='Exclude tests (basically test.* as a component of path).')
+                        action='store_true', help='Exclude tests (basically test.* as a component of path).')
     parser.add_argument('-c', '--config', required=False, type=str,
-            help='Configuration file to read settings from.')
+                        help='Configuration file to read settings from.')
 
     args = parser.parse_args()
     verbose_mode = args.verbose
@@ -168,7 +183,7 @@ if __name__ == '__main__':
         # Formatting control characters in the unicode space.  This includes the
         # bidi control characters.
         disallowed = set(_chr(c) for c in range(sys.maxunicode) if \
-                                 unicodedata.category(_chr(c)) == 'Cf')
+                         unicodedata.category(_chr(c)) == 'Cf')
 
         msg = 'unicode control characters'
     elif args.nonprint == 'all':
@@ -179,9 +194,8 @@ if __name__ == '__main__':
         msg = 'disallowed characters'
     else:
         # Only bidi control characters.
-        disallowed = set([
-            _chr(0x202a), _chr(0x202b), _chr(0x202c), _chr(0x202d), _chr(0x202e),
-            _chr(0x2066), _chr(0x2067), _chr(0x2068), _chr(0x2069)])
+        disallowed = {_chr(0x202a), _chr(0x202b), _chr(0x202c), _chr(0x202d), _chr(0x202e), _chr(0x2066), _chr(0x2067),
+                      _chr(0x2068), _chr(0x2069)}
         msg = 'bidirectional control characters'
 
     if args.config:
